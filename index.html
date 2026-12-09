@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-accent="sage">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3분 일기 — 하루를 가볍게 기록하는 공간</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- 4자리 PIN 잠금 화면 -->
+    <div id="lockScreen" class="lock-overlay" hidden>
+      <div
+        class="lock-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lockTitle"
+      >
+        <div class="lock-icon" aria-hidden="true">🔒</div>
+        <h2 id="lockTitle" class="lock-title">일기 잠금 해제</h2>
+        <p id="lockDesc" class="lock-desc">4자리 비밀번호를 입력해주세요.</p>
+
+        <div id="pinDots" class="pin-dots" aria-hidden="true">
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+        </div>
+
+        <div id="keypad" class="keypad">
+          <button type="button" class="key-btn" data-key="1">1</button>
+          <button type="button" class="key-btn" data-key="2">2</button>
+          <button type="button" class="key-btn" data-key="3">3</button>
+          <button type="button" class="key-btn" data-key="4">4</button>
+          <button type="button" class="key-btn" data-key="5">5</button>
+          <button type="button" class="key-btn" data-key="6">6</button>
+          <button type="button" class="key-btn" data-key="7">7</button>
+          <button type="button" class="key-btn" data-key="8">8</button>
+          <button type="button" class="key-btn" data-key="9">9</button>
+          <button
+            type="button"
+            id="pinCancelBtn"
+            class="key-btn key-sub"
+            hidden
+          >
+            취소
+          </button>
+          <span id="pinEmptySlot" aria-hidden="true"></span>
+          <button type="button" class="key-btn" data-key="0">0</button>
+          <button
+            type="button"
+            class="key-btn key-sub"
+            data-key="back"
+            aria-label="지우기"
+          >
+            ⌫
+          </button>
+        </div>
+
+        <div class="lock-footer-links">
+          <button type="button" id="forgotPinBtn" class="text-link-btn">
+            비밀번호를 잊으셨나요?
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 커스텀 확인 모달 -->
+    <div id="confirmModal" class="modal-backdrop" hidden>
+      <div
+        class="modal-box"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="modalTitle"
+        aria-describedby="modalMessage"
+      >
+        <h3 id="modalTitle" class="modal-title">확인</h3>
+        <p id="modalMessage" class="modal-message"></p>
+        <div class="modal-actions">
+          <button type="button" id="modalCancelBtn" class="btn-ghost">
+            취소
+          </button>
+          <button type="button" id="modalConfirmBtn" class="btn-primary">
+            확인
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 메인 앱 화면 -->
+    <div id="appContainer" class="app-container">
+      <header class="app-header">
+        <div class="brand">
+          <h1>3분 일기</h1>
+          <p class="subtitle">
+            거창하지 않아도 괜찮아요. 오늘의 마음 한 조각을 남겨보세요.
+          </p>
+        </div>
+
+        <div class="header-controls">
+          <div class="palette-box" role="group" aria-label="테마 색상 설정">
+            <span class="palette-label">테마 색상</span>
+            <button
+              type="button"
+              class="swatch-btn active"
+              data-accent="sage"
+              title="차분한 그린"
+              aria-label="차분한 그린"
+            ></button>
+            <button
+              type="button"
+              class="swatch-btn"
+              data-accent="slate"
+              title="차분한 블루"
+              aria-label="차분한 블루"
+            ></button>
+            <button
+              type="button"
+              class="swatch-btn"
+              data-accent="terracotta"
+              title="따뜻한 테라코타"
+              aria-label="따뜻한 테라코타"
+            ></button>
+            <button
+              type="button"
+              class="swatch-btn"
+              data-accent="lavender"
+              title="은은한 라벤더"
+              aria-label="은은한 라벤더"
+            ></button>
+            <button
+              type="button"
+              class="swatch-btn"
+              data-accent="sand"
+              title="부드러운 샌드"
+              aria-label="부드러운 샌드"
+            ></button>
+          </div>
+
+          <div class="pin-controls">
+            <button type="button" id="setupPinBtn" class="btn-ghost">
+              🔒 잠금 설정
+            </button>
+            <button type="button" id="lockNowBtn" class="btn-ghost" hidden>
+              🔒 지금 잠그기
+            </button>
+            <button type="button" id="changePinBtn" class="btn-ghost" hidden>
+              PIN 변경
+            </button>
+            <button type="button" id="removePinBtn" class="btn-ghost" hidden>
+              잠금 끄기
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="themeToggleBtn"
+            class="theme-emoji-btn"
+            aria-label="다크 테마 전환"
+            title="다크 테마 전환"
+          >
+            🌙
+          </button>
+        </div>
+      </header>
+
+      <main class="main-layout">
+        <!-- 왼쪽: 일기 작성 및 수정 영역 -->
+        <section class="card editor-section" aria-label="일기 작성">
+          <div class="editor-top">
+            <div class="date-controls">
+              <label for="datePicker" class="sr-only">날짜 선택</label>
+              <input type="date" id="datePicker" class="date-input" />
+              <button type="button" id="todayBtn" class="btn-ghost" hidden>
+                오늘로 이동
+              </button>
+            </div>
+            <p id="dateDisplay" class="date-display"></p>
+          </div>
+
+          <div class="mood-group">
+            <span class="field-label">오늘의 기분</span>
+            <div
+              id="moodSelector"
+              class="mood-selector"
+              role="radiogroup"
+              aria-label="오늘의 기분 선택"
+            >
+              <button
+                type="button"
+                class="mood-btn active"
+                data-mood="calm"
+                role="radio"
+                aria-checked="true"
+              >
+                <span class="mood-emoji">🌿</span>
+                <span class="mood-text">평온</span>
+              </button>
+              <button
+                type="button"
+                class="mood-btn"
+                data-mood="joy"
+                role="radio"
+                aria-checked="false"
+              >
+                <span class="mood-emoji">😊</span>
+                <span class="mood-text">기쁨</span>
+              </button>
+              <button
+                type="button"
+                class="mood-btn"
+                data-mood="excited"
+                role="radio"
+                aria-checked="false"
+              >
+                <span class="mood-emoji">🤩</span>
+                <span class="mood-text">신남</span>
+              </button>
+              <button
+                type="button"
+                class="mood-btn"
+                data-mood="tired"
+                role="radio"
+                aria-checked="false"
+              >
+                <span class="mood-emoji">🥱</span>
+                <span class="mood-text">피곤</span>
+              </button>
+              <button
+                type="button"
+                class="mood-btn"
+                data-mood="anxious"
+                role="radio"
+                aria-checked="false"
+              >
+                <span class="mood-emoji">🌧️</span>
+                <span class="mood-text">걱정</span>
+              </button>
+              <button
+                type="button"
+                class="mood-btn"
+                data-mood="sad"
+                role="radio"
+                aria-checked="false"
+              >
+                <span class="mood-emoji">💧</span>
+                <span class="mood-text">우울</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="content-group">
+            <div class="content-header">
+              <label for="diaryContent" class="field-label">오늘의 기록</label>
+              <span id="charCount" class="char-count">0자</span>
+            </div>
+            <textarea
+              id="diaryContent"
+              class="diary-textarea"
+              rows="9"
+              placeholder="오늘 가장 기억에 남는 일이나 지금 떠오르는 생각을 3분 안에 가볍게 적어보세요..."
+            ></textarea>
+          </div>
+
+          <div class="editor-footer">
+            <span id="saveStatus" class="save-status" aria-live="polite"
+              >자동 저장 대기 중</span
+            >
+            <div class="editor-actions">
+              <button type="button" id="deleteBtn" class="btn-danger" hidden>
+                삭제
+              </button>
+              <button type="button" id="saveBtn" class="btn-primary">
+                저장하기
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 오른쪽: 기록 조회 (목록 / 달력) 영역 -->
+        <section class="card archive-section" aria-label="일기 기록 조회">
+          <div class="archive-header">
+            <div class="view-tabs" role="tablist">
+              <button
+                type="button"
+                id="listViewTab"
+                class="tab-btn active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="listViewSection"
+              >
+                목록 보기
+              </button>
+              <button
+                type="button"
+                id="calendarViewTab"
+                class="tab-btn"
+                role="tab"
+                aria-selected="false"
+                aria-controls="calendarViewSection"
+              >
+                달력 보기
+              </button>
+            </div>
+            <span id="totalCount" class="total-count">총 0편</span>
+          </div>
+
+          <!-- 목록 보기 패널 -->
+          <div id="listViewSection" class="tab-panel" role="tabpanel">
+            <div class="filter-controls">
+              <div class="search-box">
+                <input
+                  type="search"
+                  id="searchInput"
+                  class="search-input"
+                  placeholder="일기 내용 검색..."
+                  aria-label="일기 키워드 검색"
+                />
+                <button
+                  type="button"
+                  id="clearSearchBtn"
+                  class="clear-search"
+                  aria-label="검색어 지우기"
+                  hidden
+                >
+                  ×
+                </button>
+              </div>
+
+              <div
+                id="moodFilterBar"
+                class="mood-filter-bar"
+                aria-label="기분 필터"
+              >
+                <button
+                  type="button"
+                  class="filter-chip active"
+                  data-filter="all"
+                >
+                  전체
+                </button>
+                <button type="button" class="filter-chip" data-filter="calm">
+                  🌿 평온
+                </button>
+                <button type="button" class="filter-chip" data-filter="joy">
+                  😊 기쁨
+                </button>
+                <button type="button" class="filter-chip" data-filter="excited">
+                  🤩 신남
+                </button>
+                <button type="button" class="filter-chip" data-filter="tired">
+                  🥱 피곤
+                </button>
+                <button type="button" class="filter-chip" data-filter="anxious">
+                  🌧️ 걱정
+                </button>
+                <button type="button" class="filter-chip" data-filter="sad">
+                  💧 우울
+                </button>
+              </div>
+            </div>
+
+            <div id="diaryList" class="diary-list"></div>
+          </div>
+
+          <!-- 달력 보기 패널 -->
+          <div
+            id="calendarViewSection"
+            class="tab-panel"
+            role="tabpanel"
+            hidden
+          >
+            <div class="calendar-nav">
+              <button
+                type="button"
+                id="prevMonthBtn"
+                class="cal-nav-btn"
+                aria-label="이전 달"
+              >
+                ‹
+              </button>
+              <div class="calendar-title-group">
+                <h2 id="calendarTitle" class="calendar-title">2026년 12월</h2>
+                <button
+                  type="button"
+                  id="currentMonthBtn"
+                  class="btn-ghost btn-xs"
+                >
+                  이번 달
+                </button>
+              </div>
+              <button
+                type="button"
+                id="nextMonthBtn"
+                class="cal-nav-btn"
+                aria-label="다음 달"
+              >
+                ›
+              </button>
+            </div>
+
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span class="sun">일</span>
+              <span>월</span>
+              <span>화</span>
+              <span>수</span>
+              <span>목</span>
+              <span>금</span>
+              <span class="sat">토</span>
+            </div>
+
+            <div id="calendarGrid" class="calendar-grid"></div>
+            <p class="calendar-hint">
+              점이 표시된 날짜에는 일기가 기록되어 있습니다. 날짜를 눌러
+              확인하거나 작성하세요.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
